@@ -1,70 +1,68 @@
 # Nexa Task Management
 
-Nexa is a full-stack task workspace built for the AbleSpace fresher technical assessment. It pairs a responsive Next.js App Router interface with a validated NestJS API, MongoDB persistence, guest sessions, and four durable visual themes.
+I built Nexa as my submission for the AbleSpace Full Stack Developer assessment. It is a responsive task management workspace with guest login, a complete task workflow, four persistent themes, and a NestJS API backed by MongoDB.
 
-![Nexa desktop task board](docs/images/task-dashboard-desktop.png)
+![Desktop task board](docs/images/task-dashboard-desktop.png)
 
-## Product highlights
+## Features
 
-- One-click guest login with a signed seven-day JWT session
-- Board and list views with search and priority filtering
-- Create, view, edit, move, complete, and delete task flows
-- Backlog, in-progress, review, and completed workflow states
-- Paper, Lavender, Sage, and Midnight themes persisted in local storage
-- Responsive desktop, tablet, and mobile layouts
-- Keyboard focus states, semantic labels, reduced-motion handling, and touch-friendly controls
-- NestJS DTO validation, guarded routes, structured errors, and reusable shared contracts
-- MongoDB persistence through Mongoose with deterministic first-run seed data
+- Guest login with a signed seven-day JWT session
+- Board and list views
+- Search and priority filters
+- Create, edit, move, complete, and delete tasks
+- Backlog, in-progress, review, and completed columns
+- Paper, Lavender, Sage, and Midnight themes
+- Theme and guest-session persistence across refreshes
+- Responsive layouts for desktop, tablet, and mobile
+- Keyboard focus states, reduced-motion support, and accessible labels
+- DTO validation and protected task routes
 
-![Nexa mobile task board](docs/images/task-dashboard-mobile.png)
+![Mobile task board](docs/images/task-dashboard-mobile.png)
 
-## Architecture
+## Tech stack
 
-```mermaid
-flowchart LR
-  Browser["Next.js App Router"] -->|"JSON over HTTP"| API["NestJS API"]
-  API --> Auth["Guest JWT guard"]
-  API --> Tasks["Validated task service"]
-  Tasks --> ODM["Mongoose schemas"]
-  ODM --> DB["MongoDB or Atlas"]
-  Contracts["Shared TypeScript contracts"] --> Browser
-  Contracts --> API
-```
+- Next.js with the App Router
+- React and TypeScript
+- Tailwind CSS
+- NestJS
+- MongoDB and Mongoose
+- JWT authentication
+- Jest
+- npm workspaces
 
-The monorepo keeps frontend, backend, and shared domain types independently buildable while exposing one root workflow for development and production.
+## Project structure
 
 ```text
 apps/
-  api/          NestJS authentication, task APIs, validation, persistence, tests
-  web/          Next.js App Router UI, themes, responsive components, API client
+  api/          NestJS API, authentication, validation, MongoDB schemas, tests
+  web/          Next.js interface, themes, components, and API client
 packages/
-  contracts/    Shared task, session, status, priority, and label types
-docs/           Part 2 submission and assessment screenshots
-scripts/        Cross-platform workspace launcher and reproducible QA utilities
+  contracts/    Types shared by the frontend and backend
+docs/           Part 2 document and screenshots
+scripts/        Workspace development and production runner
 ```
 
-## Run locally
+I kept the frontend, backend, and shared contracts in one monorepo so changes to task types stay consistent across the application.
 
-Prerequisites:
+## Running locally
 
-- Node.js 20.11 or newer
-- npm 10 or newer
-- A MongoDB Atlas cluster or a local MongoDB server
-
-Install and start both applications:
+You will need Node.js 20.11 or newer, npm 10 or newer, and either MongoDB Atlas or a local MongoDB server.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The API runs at `http://localhost:4000/api`.
+The frontend runs at `http://localhost:3000` and the API runs at `http://localhost:4000/api`.
 
-The API defaults to `mongodb://127.0.0.1:27017/nexa_tasks` for local development. To use MongoDB Atlas, copy `apps/api/.env.example` to `apps/api/.env`. Copy `apps/web/.env.example` to `apps/web/.env.local` only when the API URL differs from the default.
+Copy the environment templates before starting:
 
-```dotenv
-NEXT_PUBLIC_API_URL=http://localhost:4000/api
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
 ```
+
+API environment variables:
 
 ```dotenv
 PORT=4000
@@ -73,73 +71,81 @@ MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/nexa_tasks?retry
 CORS_ORIGIN=http://localhost:3000
 ```
 
-## Commands
+Frontend environment variable:
 
-| Command | Purpose |
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:4000/api
+```
+
+The API falls back to `mongodb://127.0.0.1:27017/nexa_tasks` when `MONGODB_URI` is not set.
+
+## Available commands
+
+| Command | What it does |
 | --- | --- |
-| `npm run dev` | Build shared contracts and start web and API watch servers |
-| `npm run check` | Run TypeScript checks across contracts, API, and web |
-| `npm test` | Run the NestJS service tests |
-| `npm run build` | Create production builds for all workspaces |
-| `npm start` | Start both production builds |
+| `npm run dev` | Starts the frontend and API in development mode |
+| `npm run check` | Runs TypeScript checks for every workspace |
+| `npm test` | Runs the API tests |
+| `npm run build` | Builds the contracts, API, and frontend |
+| `npm start` | Starts both production builds |
 
-## API
+## API routes
 
-All task routes require the bearer token returned by guest login.
+Task routes require the bearer token returned by guest login.
 
-| Method | Route | Behavior |
+| Method | Route | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/auth/guest` | Create a guest user and signed access token |
-| `GET` | `/api/tasks` | List tasks ordered by workflow position |
-| `POST` | `/api/tasks` | Create a validated task |
-| `PATCH` | `/api/tasks/:id` | Update allowed task fields |
-| `PATCH` | `/api/tasks/:id/move` | Move and reorder a task |
-| `DELETE` | `/api/tasks/:id` | Delete a task and return `204` |
+| `GET` | `/api/health` | Checks API and database health |
+| `POST` | `/api/auth/guest` | Creates a guest session |
+| `GET` | `/api/tasks` | Returns tasks in workflow order |
+| `POST` | `/api/tasks` | Creates a task |
+| `PATCH` | `/api/tasks/:id` | Updates a task |
+| `PATCH` | `/api/tasks/:id/move` | Moves and reorders a task |
+| `DELETE` | `/api/tasks/:id` | Deletes a task |
 
-Validation rejects unknown fields and enforces title length, descriptions, ISO dates, statuses, priorities, and labels. The guest token and user profile are stored locally so a refresh returns the user to the same workspace.
+Unknown request fields are rejected. Task titles, descriptions, dates, statuses, priorities, and labels are validated before they reach the service layer.
 
-## Design implementation
+## Design decisions
 
-The primary desktop composition follows the supplied Figma board: a persistent workspace sidebar, quiet top toolbar, high-contrast primary actions, restrained neutral surfaces, progress summary, view controls, and four compact task columns. The interface uses locally bundled Inter and Phosphor icons so production builds do not depend on remote font or icon requests.
+I followed the supplied Figma layout for the sidebar, toolbar, task columns, cards, spacing, and theme behavior. On smaller screens I kept the board horizontally scrollable because it preserves the relationship between tasks and workflow columns better than stacking every column into one long page.
 
-Intentional implementation decisions:
+I used shared TypeScript contracts instead of duplicating task types. Mongoose handles task validation, timestamps, and workflow indexes. Seed tasks are added only when the collection is empty, which makes the first review straightforward without overwriting existing data.
 
-- The board remains horizontally scrollable on narrow screens to preserve card hierarchy and workflow context.
-- Mongoose provides validated task schemas, timestamps, and workflow indexes while supporting both local MongoDB and MongoDB Atlas through one connection string.
-- Realistic seeded tasks and complete loading, error, empty, and optimistic interaction states are included to make the core workflow reviewable immediately.
-- The Nexa name and task content are product-ready replacements for generic placeholder copy; the layout, hierarchy, spacing system, and theme behavior remain aligned to the design reference.
+The interface also includes loading, empty, error, form-validation, and optimistic interaction states instead of only implementing the ideal path.
 
-## Part 2 submission
+## Part 2: Product understanding
 
-The product-understanding document separates screenshot-supported observations from reasonable post-click inferences, explains the likely Take Data workflow, prioritizes UX improvements, and defines validation metrics.
+My Take Data workflow walkthrough includes screenshot-supported observations, expected post-click behavior, UX improvement ideas, and ways I would measure those improvements.
 
-[Open the Part 2 Word document](docs/AbleSpace-Take-Data-Product-Understanding.docx)
+[Read the Part 2 submission](docs/AbleSpace-Take-Data-Product-Understanding.docx)
 
 ## Verification
 
-The final production build passed:
+Before submission I checked:
 
-- TypeScript checks across all workspaces
-- NestJS service tests
+- TypeScript across all workspaces
+- API service tests
 - Next.js and NestJS production builds
-- Guest authentication plus API create, move, and delete smoke tests
-- Desktop and mobile browser checks with zero console errors
-- Board/list switching, task form opening, and persistent theme switching
-- Production dependency audit with zero known runtime vulnerabilities
-- Four-page Word render inspection and document accessibility audit with zero findings
+- Guest login and task CRUD flows
+- Board and list views
+- Desktop and mobile layouts
+- Theme persistence
+- Browser console errors
+- Production dependency vulnerabilities
 
-Detailed visual evidence is recorded in [design-qa.md](design-qa.md).
+Additional visual QA notes are available in [design-qa.md](design-qa.md).
 
 ## Deployment
 
-The recommended deployment is the Next.js frontend on Vercel, the NestJS API on Render, and MongoDB Atlas for persistence.
+I configured the project for a Vercel frontend, Render API, and MongoDB Atlas database.
 
-1. Push the repository to GitHub.
-2. Create a Render Blueprint from the repository. `render.yaml` builds and starts the API from the monorepo root. Enter `MONGODB_URI` and set `CORS_ORIGIN` to the Vercel URL after step 3; until then the API can deploy with the placeholder `https://example.com`.
-3. In Vercel, import the same repository, set Root Directory to `apps/web`, and keep the detected Next.js build settings. Add `NEXT_PUBLIC_API_URL=https://your-api.onrender.com/api` for Production and Preview.
-4. Redeploy Vercel, copy its production URL, change Render's `CORS_ORIGIN` to that exact origin without a trailing slash, and redeploy Render.
-5. Verify `https://your-api.onrender.com/api/health`, guest login, and task creation from the deployed frontend.
+1. Create a Render Blueprint from this repository. Render reads `render.yaml` automatically.
+2. Add `MONGODB_URI` and `CORS_ORIGIN` in Render.
+3. Import the repository into Vercel and set the Root Directory to `apps/web`.
+4. Add `NEXT_PUBLIC_API_URL=https://your-api.onrender.com/api` in Vercel.
+5. Set Render's `CORS_ORIGIN` to the final Vercel origin and redeploy the API.
+6. Verify `/api/health`, guest login, and task creation on the live deployment.
 
-If Vercel cannot resolve the shared workspace package, enable source files outside the Root Directory in the project's Root Directory settings. Store `MONGODB_URI` and `JWT_SECRET` as platform secrets rather than committing them. The public API health check is available at `/api/health`.
+If Vercel cannot resolve the shared workspace, enable source files outside the Root Directory in its project settings. Secrets belong in the Vercel and Render dashboards and should never be committed.
 
-For MongoDB Atlas, create a database user, allow the API host in Network Access, and use the Atlas driver connection string. Rotate `JWT_SECRET` and restrict CORS to the deployed frontend origin before submission.
+Built by Vedang.
