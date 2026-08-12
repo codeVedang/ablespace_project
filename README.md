@@ -132,6 +132,14 @@ Detailed visual evidence is recorded in [design-qa.md](design-qa.md).
 
 ## Deployment
 
-Build with `npm run build` and run with `npm start` on any Node.js host. Set `NEXT_PUBLIC_API_URL` to the public API URL and `CORS_ORIGIN` to the public web origin before building the frontend. Store `MONGODB_URI` and `JWT_SECRET` as deployment secrets rather than committing them.
+The recommended deployment is the Next.js frontend on Vercel, the NestJS API on Render, and MongoDB Atlas for persistence.
+
+1. Push the repository to GitHub.
+2. Create a Render Blueprint from the repository. `render.yaml` builds and starts the API from the monorepo root. Enter `MONGODB_URI` and set `CORS_ORIGIN` to the Vercel URL after step 3; until then the API can deploy with the placeholder `https://example.com`.
+3. In Vercel, import the same repository, set Root Directory to `apps/web`, and keep the detected Next.js build settings. Add `NEXT_PUBLIC_API_URL=https://your-api.onrender.com/api` for Production and Preview.
+4. Redeploy Vercel, copy its production URL, change Render's `CORS_ORIGIN` to that exact origin without a trailing slash, and redeploy Render.
+5. Verify `https://your-api.onrender.com/api/health`, guest login, and task creation from the deployed frontend.
+
+If Vercel cannot resolve the shared workspace package, enable source files outside the Root Directory in the project's Root Directory settings. Store `MONGODB_URI` and `JWT_SECRET` as platform secrets rather than committing them. The public API health check is available at `/api/health`.
 
 For MongoDB Atlas, create a database user, allow the API host in Network Access, and use the Atlas driver connection string. Rotate `JWT_SECRET` and restrict CORS to the deployed frontend origin before submission.
