@@ -1,6 +1,6 @@
 # Nexa Task Management
 
-Nexa is a full-stack task workspace built for the AbleSpace fresher technical assessment. It pairs a responsive Next.js App Router interface with a validated NestJS API, a portable file-backed database, persistent guest sessions, and four durable visual themes.
+Nexa is a full-stack task workspace built for the AbleSpace fresher technical assessment. It pairs a responsive Next.js App Router interface with a validated NestJS API, MongoDB persistence, guest sessions, and four durable visual themes.
 
 ![Nexa desktop task board](docs/images/task-dashboard-desktop.png)
 
@@ -14,7 +14,7 @@ Nexa is a full-stack task workspace built for the AbleSpace fresher technical as
 - Responsive desktop, tablet, and mobile layouts
 - Keyboard focus states, semantic labels, reduced-motion handling, and touch-friendly controls
 - NestJS DTO validation, guarded routes, structured errors, and reusable shared contracts
-- File-backed SQL.js database with deterministic seed data and no native database setup
+- MongoDB persistence through Mongoose with deterministic first-run seed data
 
 ![Nexa mobile task board](docs/images/task-dashboard-mobile.png)
 
@@ -25,8 +25,8 @@ flowchart LR
   Browser["Next.js App Router"] -->|"JSON over HTTP"| API["NestJS API"]
   API --> Auth["Guest JWT guard"]
   API --> Tasks["Validated task service"]
-  Tasks --> ORM["TypeORM"]
-  ORM --> DB["SQL.js file database"]
+  Tasks --> ODM["Mongoose schemas"]
+  ODM --> DB["MongoDB or Atlas"]
   Contracts["Shared TypeScript contracts"] --> Browser
   Contracts --> API
 ```
@@ -49,6 +49,7 @@ Prerequisites:
 
 - Node.js 20.11 or newer
 - npm 10 or newer
+- A MongoDB Atlas cluster or a local MongoDB server
 
 Install and start both applications:
 
@@ -59,7 +60,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The API runs at `http://localhost:4000/api`.
 
-The checked-in defaults work without environment files. For custom values, copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env.local`, then update:
+The API defaults to `mongodb://127.0.0.1:27017/nexa_tasks` for local development. To use MongoDB Atlas, copy `apps/api/.env.example` to `apps/api/.env`. Copy `apps/web/.env.example` to `apps/web/.env.local` only when the API URL differs from the default.
 
 ```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:4000/api
@@ -68,7 +69,7 @@ NEXT_PUBLIC_API_URL=http://localhost:4000/api
 ```dotenv
 PORT=4000
 JWT_SECRET=replace-with-a-long-random-value
-DATABASE_PATH=./data/tasks.sqlite
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/nexa_tasks?retryWrites=true&w=majority
 CORS_ORIGIN=http://localhost:3000
 ```
 
@@ -104,7 +105,7 @@ The primary desktop composition follows the supplied Figma board: a persistent w
 Intentional implementation decisions:
 
 - The board remains horizontally scrollable on narrow screens to preserve card hierarchy and workflow context.
-- SQL.js is used through TypeORM to make local review work without native compilation. The service layer can move to PostgreSQL by changing the TypeORM driver and environment configuration.
+- Mongoose provides validated task schemas, timestamps, and workflow indexes while supporting both local MongoDB and MongoDB Atlas through one connection string.
 - Realistic seeded tasks and complete loading, error, empty, and optimistic interaction states are included to make the core workflow reviewable immediately.
 - The Nexa name and task content are product-ready replacements for generic placeholder copy; the layout, hierarchy, spacing system, and theme behavior remain aligned to the design reference.
 
@@ -131,6 +132,6 @@ Detailed visual evidence is recorded in [design-qa.md](design-qa.md).
 
 ## Deployment
 
-Build with `npm run build` and run with `npm start` on any Node.js host. Set `NEXT_PUBLIC_API_URL` to the public API URL and `CORS_ORIGIN` to the public web origin before building the frontend. A hosted API must use persistent storage for `DATABASE_PATH`; for example, mount a disk and set the path to `/var/data/tasks.sqlite`.
+Build with `npm run build` and run with `npm start` on any Node.js host. Set `NEXT_PUBLIC_API_URL` to the public API URL and `CORS_ORIGIN` to the public web origin before building the frontend. Store `MONGODB_URI` and `JWT_SECRET` as deployment secrets rather than committing them.
 
-For a larger production deployment, switch the TypeORM configuration to PostgreSQL, provide the database URL as a secret, disable schema synchronization in favor of migrations, rotate `JWT_SECRET`, and restrict CORS to the deployed frontend origin.
+For MongoDB Atlas, create a database user, allow the API host in Network Access, and use the Atlas driver connection string. Rotate `JWT_SECRET` and restrict CORS to the deployed frontend origin before submission.

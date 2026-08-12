@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException, OnApplicationBootstrap } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
+import { InjectModel } from "@nestjs/mongoose";
 import type { Task, TaskStatus } from "@nexa/contracts";
-import { Repository } from "typeorm";
+import { Types, type Model } from "mongoose";
 import { CreateTaskDto } from "./dto/create-task.dto";
 import { MoveTaskDto } from "./dto/move-task.dto";
 import { UpdateTaskDto } from "./dto/update-task.dto";
-import { TaskEntity } from "./task.entity";
+import { TaskRecord, type TaskDocument } from "./task.schema";
 
 const starterTasks: Array<Omit<Task, "id" | "createdAt" | "updatedAt">> = [
   {
@@ -103,24 +103,24 @@ const starterTasks: Array<Omit<Task, "id" | "createdAt" | "updatedAt">> = [
 @Injectable()
 export class TasksService implements OnApplicationBootstrap {
   constructor(
-    @InjectRepository(TaskEntity)
-    private readonly repository: Repository<TaskEntity>
+    @InjectModel(TaskRecord.name)
+    private readonly taskModel: Model<TaskRecord>
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    if ((await this.repository.count()) === 0) {
-      await this.repository.save(starterTasks.map((task) => this.repository.create(task)));
+    if ((await this.taskModel.countDocuments().exec()) === 0) {
+      await this.taskModel.insertMany(starterTasks);
     }
   }
 
   async findAll(): Promise<Task[]> {
-    const tasks = await this.repository.find({ order: { status: "ASC", position: "ASC" } });
+    const tasks = await this.taskModel.find().sort({ status: 1, position: 1 }).exec();
     return tasks.map((task) => this.serialize(task));
   }
 
   async create(input: CreateTaskDto, createdBy: string): Promise<Task> {
-    const position = await this.repository.count({ where: { status: input.status } });
-    const task = this.repository.create({
+    const position = await this.taskModel.countDocuments({ status: input.status }).exec();
+    const task = new this.taskModel({
       ...input,
       title: input.title.trim(),
       description: input.description?.trim() ?? "",
@@ -128,7 +128,7 @@ export class TasksService implements OnApplicationBootstrap {
       position,
       createdBy
     });
-    return this.serialize(await this.repository.save(task));
+    return this.serialize(await task.save());
   }
 
   async update(id: string, input: UpdateTaskDto): Promise<Task> {
@@ -141,28 +141,31 @@ export class TasksService implements OnApplicationBootstrap {
       dueDate: input.dueDate === undefined ? task.dueDate : input.dueDate
     });
     if (input.status && input.status !== previousStatus) {
-      task.position = await this.repository.count({ where: { status: input.status } });
+      task.position = await this.taskModel.countDocuments({ status: input.status }).exec();
     }
-    return this.serialize(await this.repository.save(task));
+    return this.serialize(await task.save());
   }
 
   async move(id: string, input: MoveTaskDto): Promise<Task> {
     const task = await this.getEntity(id);
     task.status = input.status;
     task.position = input.position;
-    const saved = await this.repository.save(task);
+    const saved = await task.save();
     await this.normalizePositions(input.status);
     return this.serialize(saved);
   }
 
   async remove(id: string): Promise<void> {
     const task = await this.getEntity(id);
-    await this.repository.remove(task);
+    await task.deleteOne();
     await this.normalizePositions(task.status);
   }
 
-  private async getEntity(id: string): Promise<TaskEntity> {
-    const task = await this.repository.findOneBy({ id });
+  private async getEntity(id: string): Promise<TaskDocument> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException(`Task ${id} was not found`);
+    }
+    const task = await this.taskModel.findById(id).exec();
     if (!task) {
       throw new NotFoundException(`Task ${id} was not found`);
     }
@@ -170,18 +173,26 @@ export class TasksService implements OnApplicationBootstrap {
   }
 
   private async normalizePositions(status: TaskStatus): Promise<void> {
-    const tasks = await this.repository.find({ where: { status }, order: { position: "ASC" } });
+    const tasks = await this.taskModel.find({ status }).sort({ position: 1 }).exec();
     const changed = tasks.filter((task, position) => {
       if (task.position === position) return false;
       task.position = position;
       return true;
     });
-    if (changed.length) await this.repository.save(changed);
+    if (changed.length) await Promise.all(changed.map((task) => task.save()));
   }
 
-  private serialize(task: TaskEntity): Task {
+  private serialize(task: TaskDocument): Task {
     return {
-      ...task,
+      id: task._id.toString(),
+      title: task.title,
+      description: task.description,
+      status: task.status,
+      priority: task.priority,
+      label: task.label,
+      dueDate: task.dueDate,
+      position: task.position,
+      createdBy: task.createdBy,
       createdAt: task.createdAt.toISOString(),
       updatedAt: task.updatedAt.toISOString()
     };

@@ -1,27 +1,20 @@
-import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { TypeOrmModule } from "@nestjs/typeorm";
+import { MongooseModule } from "@nestjs/mongoose";
 import { AuthModule } from "./auth/auth.module";
 import { TasksModule } from "./tasks/tasks.module";
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRootAsync({
+    MongooseModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        const database = resolve(config.get<string>("DATABASE_PATH", "./data/tasks.sqlite"));
-        mkdirSync(dirname(database), { recursive: true });
-        return {
-          type: "sqljs" as const,
-          location: database,
-          autoSave: true,
-          autoLoadEntities: true,
-          synchronize: true
-        };
-      }
+      useFactory: (config: ConfigService) => ({
+        uri: config.get<string>("MONGODB_URI", "mongodb://127.0.0.1:27017/nexa_tasks"),
+        serverSelectionTimeoutMS: 10000,
+        retryAttempts: 3,
+        retryDelay: 1500
+      })
     }),
     AuthModule,
     TasksModule

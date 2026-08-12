@@ -1,11 +1,11 @@
 import { NotFoundException } from "@nestjs/common";
-import type { Repository } from "typeorm";
-import { TaskEntity } from "./task.entity";
+import type { Model } from "mongoose";
+import { TaskRecord, type TaskDocument } from "./task.schema";
 import { TasksService } from "./tasks.service";
 
 describe("TasksService", () => {
   const task = {
-    id: "task-1",
+    _id: { toString: () => "507f1f77bcf86cd799439011" },
     title: "Test task",
     description: "",
     status: "backlog",
@@ -15,36 +15,39 @@ describe("TasksService", () => {
     position: 0,
     createdBy: "guest",
     createdAt: new Date("2026-08-11T00:00:00.000Z"),
-    updatedAt: new Date("2026-08-11T00:00:00.000Z")
-  } as TaskEntity;
-
-  const repository = {
-    count: jest.fn(),
-    create: jest.fn((value) => value),
-    find: jest.fn(),
-    findOneBy: jest.fn(),
+    updatedAt: new Date("2026-08-11T00:00:00.000Z"),
     save: jest.fn(),
-    remove: jest.fn()
-  } as unknown as jest.Mocked<Repository<TaskEntity>>;
+    deleteOne: jest.fn()
+  } as unknown as TaskDocument;
 
-  const service = new TasksService(repository);
+  const findExec = jest.fn();
+  const findSort = jest.fn(() => ({ exec: findExec }));
+  const find = jest.fn(() => ({ sort: findSort }));
+  const findByIdExec = jest.fn();
+  const findById = jest.fn(() => ({ exec: findByIdExec }));
+  const taskModel = {
+    find,
+    findById
+  } as unknown as Model<TaskRecord>;
+
+  const service = new TasksService(taskModel);
 
   beforeEach(() => jest.clearAllMocks());
 
   it("serializes task dates for the API", async () => {
-    repository.find.mockResolvedValue([task]);
+    findExec.mockResolvedValue([task]);
     await expect(service.findAll()).resolves.toEqual([
       expect.objectContaining({
-        id: "task-1",
+        id: "507f1f77bcf86cd799439011",
         createdAt: "2026-08-11T00:00:00.000Z"
       })
     ]);
   });
 
   it("rejects updates for missing tasks", async () => {
-    repository.findOneBy.mockResolvedValue(null);
-    await expect(service.update("missing", { title: "No task" })).rejects.toBeInstanceOf(
-      NotFoundException
-    );
+    findByIdExec.mockResolvedValue(null);
+    await expect(
+      service.update("507f1f77bcf86cd799439012", { title: "No task" })
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
