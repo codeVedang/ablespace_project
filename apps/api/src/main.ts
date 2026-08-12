@@ -22,7 +22,8 @@ async function bootstrap() {
     })
   );
 
-  await app.listen(config.get<number>("PORT", 4000));
+  const port = Number(config.get<string>("PORT", "4000"));
+  await app.listen(port, "0.0.0.0");
 }
 
 void bootstrap();
