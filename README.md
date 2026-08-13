@@ -2,6 +2,12 @@
 
 I built Nexa as my submission for the AbleSpace Full Stack Developer assessment. It is a responsive task management workspace with guest login, a complete task workflow, four persistent themes, and a NestJS API backed by MongoDB.
 
+## Live project
+
+- [Open the deployed application](https://vedang-ablespace.vercel.app/)
+- [Check the production API](https://nexa-task-api.onrender.com/api/health)
+- [View the source code](https://github.com/codeVedang/ablespace_project)
+
 ![Desktop task board](docs/images/task-dashboard-desktop.png)
 
 ## Features
@@ -46,7 +52,7 @@ I kept the frontend, backend, and shared contracts in one monorepo so changes to
 
 ## Running locally
 
-You will need Node.js 20.11 or newer, npm 10 or newer, and either MongoDB Atlas or a local MongoDB server.
+You will need Node.js 22, npm 10 or newer, and either MongoDB Atlas or a local MongoDB server.
 
 ```bash
 npm ci
@@ -142,8 +148,8 @@ I configured the project for a Vercel frontend, Render API, and MongoDB Atlas da
 1. Create a Render Blueprint from this repository. Render reads `render.yaml` automatically.
 2. Add `MONGODB_URI` and `CORS_ORIGIN` in Render.
 3. Import the repository into Vercel and set the Root Directory to `apps/web`.
-4. Add `NEXT_PUBLIC_API_URL=https://your-api.onrender.com/api` in Vercel.
-5. Set Render's `CORS_ORIGIN` to the final Vercel origin and redeploy the API.
+4. Add `NEXT_PUBLIC_API_URL=https://nexa-task-api.onrender.com/api` in Vercel.
+5. Set Render's `CORS_ORIGIN=https://vedang-ablespace.vercel.app` and redeploy the API.
 6. Verify `/api/health`, guest login, and task creation on the live deployment.
 
 If Vercel cannot resolve the shared workspace, enable source files outside the Root Directory in its project settings. Secrets belong in the Vercel and Render dashboards and should never be committed.
