@@ -6,6 +6,11 @@ import type {
   UpdateTaskInput
 } from "@nexa/contracts";
 
+interface HealthResponse {
+  status: "ok";
+  database: "connected";
+}
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
 
 class ApiError extends Error {
@@ -24,7 +29,7 @@ async function request<T>(
   const response = await fetch(`${apiUrl}${path}`, {
     method: options.method ?? "GET",
     headers: {
-      "Content-Type": "application/json",
+      ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
       ...(options.token ? { Authorization: `Bearer ${options.token}` } : {})
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body)
@@ -43,6 +48,7 @@ async function request<T>(
 }
 
 export const api = {
+  health: () => request<HealthResponse>("/health"),
   guestLogin: () => request<GuestSession>("/auth/guest", { method: "POST" }),
   getTasks: (token: string) => request<Task[]>("/tasks", { token }),
   createTask: (token: string, input: CreateTaskInput) =>

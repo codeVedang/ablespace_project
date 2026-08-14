@@ -13,6 +13,8 @@ import { api, ApiError } from "@/lib/api";
 const tokenKey = "nexa-guest-token";
 const userKey = "nexa-guest-user";
 
+export type ServerStatus = "checking" | "slow" | "ready" | "error";
+
 export function useTaskWorkspace() {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<GuestUser | null>(null);
@@ -20,6 +22,25 @@ export function useTaskWorkspace() {
   const [sessionReady, setSessionReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [serverStatus, setServerStatus] = useState<ServerStatus>("checking");
+
+  const wakeServer = useCallback(async () => {
+    setServerStatus("checking");
+    setError(null);
+    const slowTimer = window.setTimeout(() => {
+      setServerStatus((current) => (current === "checking" ? "slow" : current));
+    }, 5000);
+    try {
+      await api.health();
+      setServerStatus("ready");
+      return true;
+    } catch {
+      setServerStatus("error");
+      return false;
+    } finally {
+      window.clearTimeout(slowTimer);
+    }
+  }, []);
 
   const clearSession = useCallback(() => {
     localStorage.removeItem(tokenKey);
@@ -47,6 +68,7 @@ export function useTaskWorkspace() {
   );
 
   useEffect(() => {
+    void wakeServer();
     const storedToken = localStorage.getItem(tokenKey);
     const storedUser = localStorage.getItem(userKey);
     if (storedToken && storedUser) {
@@ -60,7 +82,7 @@ export function useTaskWorkspace() {
       }
     }
     setSessionReady(true);
-  }, [clearSession, loadTasks]);
+  }, [clearSession, loadTasks, wakeServer]);
 
   const login = async () => {
     try {
@@ -136,7 +158,9 @@ export function useTaskWorkspace() {
     tasks,
     loading,
     error,
+    serverStatus,
     sessionReady,
+    wakeServer,
     login,
     logout: clearSession,
     createTask,

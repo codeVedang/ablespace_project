@@ -26,7 +26,9 @@ export function WorkspaceApp() {
       <LoginScreen
         loading={workspace.loading}
         error={workspace.error}
+        serverStatus={workspace.serverStatus}
         onLogin={workspace.login}
+        onRetryServer={workspace.wakeServer}
         theme={theme}
       />
     );

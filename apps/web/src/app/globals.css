@@ -278,10 +278,86 @@ select:focus-visible,
 
 .login-lede {
   max-width: 430px;
-  margin: 25px auto 33px;
+  margin: 25px auto 24px;
   color: var(--muted);
   font-size: 17px;
   line-height: 1.6;
+}
+
+.server-status {
+  display: grid;
+  width: min(390px, 100%);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 12px;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  text-align: left;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.server-status-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.server-status-checking .server-status-icon svg,
+.server-status-slow .server-status-icon svg {
+  animation: server-wake 1.5s ease-in-out infinite;
+}
+
+.server-status-ready .server-status-icon {
+  color: #27845b;
+  background: color-mix(in srgb, #48b881 15%, var(--surface));
+}
+
+.server-status-error .server-status-icon {
+  color: #c74e54;
+  background: color-mix(in srgb, #c74e54 12%, var(--surface));
+}
+
+.server-status div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.server-status b {
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.server-status div span {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.server-status > button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-strong);
+}
+
+@keyframes server-wake {
+  50% {
+    opacity: 0.45;
+    transform: translateY(-2px);
+  }
 }
 
 .guest-button {

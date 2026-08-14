@@ -123,6 +123,11 @@ if (!loginReady) {
 }
 
 if (scenario !== "login") {
+  const serverReady = await waitFor("Boolean(document.querySelector('.guest-button:not(:disabled)'))", 90000);
+  if (!serverReady) {
+    const body = await evaluate("document.body.innerText");
+    throw new Error(`Workspace server did not become ready: ${body}`);
+  }
   await evaluate("document.querySelector('.guest-button').click(); true");
   const dashboardReady = await waitFor("Boolean(document.querySelector('.dashboard-shell'))");
   if (!dashboardReady) {
